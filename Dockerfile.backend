@@ -1,0 +1,32 @@
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Install Python and pip
+RUN apk add --no-cache python3 py3-pip py3-virtualenv
+
+# Create and activate a Python virtual environment
+RUN python3 -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Copy and install Python dependencies in the virtual environment
+COPY requirements.txt .
+RUN pip3 install --no-cache-dir -r requirements.txt
+
+# Install Node.js dependencies
+COPY package*.json ./
+RUN npm ci --only=production
+RUN npm install -g ts-node typescript
+
+# Copy application files
+COPY . .
+
+# Set environment variables
+ENV PORT=7860
+ENV MCP_SERVER_PORT=7860
+
+# Expose the port
+EXPOSE 7860
+
+# Start the server
+CMD ["sh", "-c", "npx prisma generate && npx prisma migrate deploy && ts-node server.ts"]
